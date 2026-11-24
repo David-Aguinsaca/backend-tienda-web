@@ -27,7 +27,11 @@ async function crearProducto(req, res) {
     if (!datosValidados({ nombre, precio, stock,categoria_id })) {
         return res.status(400).json({ error: 'Datos inválidos' });
     }
-    
+    // La categoría debe existir y estar activa
+    if (!(await Categoria.obtenerCategoriaPorId(categoria_id))) {
+        return res.status(400).json({ error: 'La categoría no existe' });
+    }
+
     res.status(201).json(await Producto.crearProducto(nombre, precio, stock,categoria_id));
 }
 
@@ -40,7 +44,9 @@ async function actualizarProducto(req, res) {
     if (!datosValidados({ nombre, precio, stock,categoria_id })) {
         return res.status(400).json({ error: 'Datos inválidos' });
     }
-  
+    if (!(await Categoria.obtenerCategoriaPorId(categoria_id))) {
+        return res.status(400).json({ error: 'La categoría no existe' });
+    }
 
     // Se envían los datos por separado, igual que los recibe el modelo
     const actualizado = await Producto.actualizarProducto(id, nombre, precio, stock,categoria_id);

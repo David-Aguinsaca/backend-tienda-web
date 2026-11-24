@@ -4,7 +4,7 @@ const Categoria = require('../models/modelCategoria.js');
 
 //Validacion de datos
 const datosValidados = d => d.nombre && d.nombre.trim() !== '';
-const idValido = id => !isNaN(parseInt(id)) && parseInt(id) > 0;
+const idValido = id => Number.isInteger(Number(id)) && Number(id) > 0;
 
 //Funciones de listar, obtener por ID,crear, actualizar y eliminar
 
@@ -21,7 +21,7 @@ async function listarCategorias(req, res) {
 async function obtenerCategoriaPorId(req, res) {
     const id = req.params.id;
     if (!idValido(id)) {
-        return res.status(400).json({ error: 'ID no existe' });
+        return res.status(400).json({ error: 'ID inválido' });
     }
     try {
         const categoria = await Categoria.obtenerCategoriaPorId(id);
@@ -53,7 +53,10 @@ async function actualizarCategoria(req, res) {
     const id = req.params.id;
     const { nombre } = req.body;
     if (!idValido(id)) {
-        return res.status(400).json({ error: 'ID no existe' });
+        return res.status(400).json({ error: 'ID inválido' });
+    }
+    if (!datosValidados({ nombre })) {
+        return res.status(400).json({ error: 'Datos inválidos' });
     }
     try {
         const categoriaActualizada = await Categoria.actualizarCategoria(id, nombre);
