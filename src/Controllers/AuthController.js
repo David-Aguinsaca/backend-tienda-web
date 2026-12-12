@@ -7,7 +7,7 @@ const validarEmail = email => typeof email === 'string' && email.includes('@');
 const validarPassword = password => typeof password === 'string' && password.length >= 6;
 
 async function registro(req, res) {
-    const { nombre, email, password } = req.body ?? {};
+    const { nombre, email,password   } = req.body ?? {};
     if (!nombre || !validarEmail(email) || !validarPassword(password)) {
         return res.status(400).json({
             error: 'Nombre, email válido y clave de 8 caracteres o más' });

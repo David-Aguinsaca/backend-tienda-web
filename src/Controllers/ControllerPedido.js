@@ -34,6 +34,9 @@ async function crearPedido(req, res) {
         const resultado = await Pedido.crearPedidoCompleto(req.usuario.id, items);
         res.status(201).json(resultado);
     } catch (error) {
+         if (error.status) {
+            return res.status(error.status).json({ error: error.message });
+        }
         console.error(error);
         res.status(500).json({ error: 'Error interno del servidor' });
     }

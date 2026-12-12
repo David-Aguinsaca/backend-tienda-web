@@ -15,18 +15,29 @@ async function _crearCabecera(client, cliente_id) {
 
 // Inserta una línea de detalle; el precio se copia de la tabla productos
 async function _agregarDetalle(client, pedido_id, producto_id, cantidad) {
-    const r = await client.query(
+    const s = await client.query(
+        `UPDATE productos
+         SET stock = stock - $2::int
+         WHERE id = $1 AND activo = true AND stock >= $2::int
+         RETURNING nombre, precio, stock`,
+        [producto_id, cantidad]);
+
+    if (!s.rows[0]) {
+        const p = await client.query(
+            'SELECT nombre, stock FROM productos WHERE id = $1 AND activo = true', [producto_id]);
+        const error = new Error(p.rows[0]
+            ? `Stock insuficiente: "${p.rows[0].nombre}" tiene ${p.rows[0].stock} y pediste ${cantidad}`
+            : `Producto ${producto_id} no disponible`);
+        error.status = 409;   // conflicto con el estado actual del inventario
+        throw error;          // crearPedidoCompleto hace ROLLBACK: no queda nada a medias
+    }
+
+     const r = await client.query(
         `INSERT INTO detalle_pedido
              (pedido_id, producto_id, cantidad, precio_unitario, subtotal)
-         SELECT $1, id, $3::int, precio, precio * $3::int
-         FROM productos
-         WHERE id = $2 AND activo = true
+         VALUES ($1, $2, $3::int, $4::numeric, $4::numeric * $3::int)
          RETURNING producto_id, cantidad, precio_unitario, subtotal`,
-        [pedido_id, producto_id, cantidad]);
-    // Si no devuelve fila, el producto no existe o está inactivo
-    if (!r.rows[0]) {
-        throw new Error(`Producto ${producto_id} no disponible`);
-    }
+        [pedido_id, producto_id, cantidad, s.rows[0].precio]);
     return r.rows[0];
 }
 
